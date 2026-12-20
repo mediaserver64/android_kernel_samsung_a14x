@@ -10,8 +10,8 @@
 
 /* Central locking logic has four stages:
 
-   dlm_lock()
-   dlm_unlock()
+   dlm_lock(void)
+   dlm_unlock(void)
 
    request_lock(ls, lkb)
    convert_lock(ls, lkb)

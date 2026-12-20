@@ -205,7 +205,7 @@ MODULE_LICENSE("GPL");
   Further diagnostic functionality than the settings below
   does not need to be provided, since one can easily write a POSIX shell script
   to dump the card's I/O ports (those listed in lspci -v -v):
-  dump()
+  dump(void)
   {
     local descr=$1; local addr=$2; local count=$3
 
