@@ -1826,8 +1826,7 @@ static int exynos_devfreq_parse_dt(struct device_node *np, struct exynos_devfreq
 	if (of_property_read_u32(np, "pm_qos_class_max", &data->pm_qos_class_max))
 		return -ENODEV;
 
-	if (of_property_read_u32(np, "dfs_id", &data->dfs_id) &&
-			of_property_match_string(np, "clock-names", buf))
+	if (of_property_read_u32(np, "dfs_id", &data->dfs_id))
 		return -ENODEV;
 
 #if IS_ENABLED(CONFIG_DEBUG_SNAPSHOT)
