@@ -30,6 +30,7 @@ endif
 ifeq ($(CONFIG_SOC_S5E8535),y)
 ccflags-y += -DCONFIG_SOC_S5E8535
 ccflags-y += -I$(srctree)/drivers/misc/tui/platforms/exynos8535
+ccflags-y += -I$(srctree)/drivers/misc/tzdev/include/tzdev
 ccflags-y += -I$(srctree)/drivers/gpu/drm/samsung/dpu
 tuihw-objs += platforms/exynos8535/stui_hal_display.o
 tuihw-objs += platforms/exynos8535/stui_hal_touch.o
