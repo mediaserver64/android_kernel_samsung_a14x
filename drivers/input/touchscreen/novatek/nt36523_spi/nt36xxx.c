@@ -2579,12 +2579,12 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 		ret = wait_for_completion_interruptible_timeout(&ts->resume_done, msecs_to_jiffies(500));
 		if (ret == 0) {
 			input_err(true, &ts->client->dev, "%s: LPM: pm resume is not handled\n", __func__);
-			return SEC_ERROR;
+			return IRQ_HANDLED;
 		}
 
 		if (ret < 0) {
 			input_err(true, &ts->client->dev, "%s: LPM: -ERESTARTSYS if interrupted, %d\n", __func__, ret);
-			return ret;
+			return IRQ_HANDLED;
 		}
 
 		input_info(true, &ts->client->dev, "%s: run LPM interrupt handler, %d\n", __func__, ret);
