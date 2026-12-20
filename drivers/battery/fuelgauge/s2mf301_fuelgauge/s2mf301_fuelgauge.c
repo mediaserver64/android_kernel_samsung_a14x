@@ -369,7 +369,7 @@ static int s2mf301_fix_rawsoc_reset_fg(struct s2mf301_fuelgauge_data *fuelgauge)
 	int ret = 0, ui_soc = 0, f_soc = 0;
 	u8 data;
 	struct power_supply *psy;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 
 	psy = power_supply_get_by_name("battery");
 	if (!psy)
@@ -834,7 +834,7 @@ static int s2mf301_runtime_reset_wa(struct s2mf301_fuelgauge_data *fuelgauge)
 	u8 por_state = 0;
 	u8 reg_1E = 0;
 	u8 reg_OTP_52 = 0, reg_OTP_53 = 0;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 	struct power_supply *psy;
 #if IS_ENABLED(CONFIG_CHARGER_S2MF301)
 	enum power_supply_property psp;
@@ -961,7 +961,7 @@ static int s2mf301_get_compen_soc(struct s2mf301_fuelgauge_data *fuelgauge)
 	if (fuelgauge->pdata->use_external_temp && fuelgauge->probe_done) {
 		int ret = 0;
 		struct power_supply *psy;
-		union power_supply_propval value;
+		union power_supply_propval value = {0, };
 
 		/* If you want to use temperature sensed by other IC,
 		 * change the battery driver so that F.G driver can
@@ -1015,7 +1015,7 @@ static int s2mf301_fg_set_mode(struct s2mf301_fuelgauge_data *fuelgauge)
 	u8 temp = 0;
 	int ret = 0, float_voltage = 0;
 	struct power_supply *psy;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 
 #if IS_ENABLED(CONFIG_CHARGER_S2MF301)
 	psy = power_supply_get_by_name("s2mf301-charger");
@@ -1161,7 +1161,7 @@ static int s2mf301_get_rawsoc(struct s2mf301_fuelgauge_data *fuelgauge)
 	u16 compliment;
 	int ret = 0, info_soc = 0, mode = 0;
 	struct power_supply *psy;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 
 	psy = power_supply_get_by_name("battery");
 	if (!psy)

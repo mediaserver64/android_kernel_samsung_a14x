@@ -471,7 +471,7 @@ static int s2mf301_get_topoff_setting(struct s2mf301_charger_data *charger)
 static bool s2mf301_chg_init(struct s2mf301_charger_data *charger, struct s2mf301_dev *s2mf301)
 {
 	u8 sts;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 
 	/* Set battery OCP Disable */
 	s2mf301_update_reg(charger->i2c, S2MF301_CHG_CTRL13, 0x00, BAT_OCP_EN_MASK);
@@ -536,7 +536,7 @@ static int s2mf301_get_charging_status(
 	int status = POWER_SUPPLY_STATUS_UNKNOWN;
 	int ret;
 	u8 chg_sts0;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 	struct power_supply *psy;
 
 	ret = s2mf301_read_reg(charger->i2c, S2MF301_CHG_STATUS0, &chg_sts0);
@@ -808,7 +808,7 @@ static int s2mf301_chg_set_property(struct power_supply *psy,
 	enum power_supply_ext_property ext_psp = (enum power_supply_ext_property) psp;
 	enum power_supply_lsi_property lsi_psp = (enum power_supply_lsi_property) psp;
 	int buck_state = ENABLE;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 	int ret;
 	int vbat = 0;
 
@@ -1330,7 +1330,7 @@ static int s2mf301_otg_set_property(struct power_supply *psy,
 				const union power_supply_propval *val)
 {
 	struct s2mf301_charger_data *charger = power_supply_get_drvdata(psy);
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 	enum power_supply_property psp_t;
 	int ret;
 
@@ -1410,7 +1410,7 @@ static irqreturn_t s2mf301_chg_isr(int irq, void *data)
 static irqreturn_t s2mf301_event_isr(int irq, void *data)
 {
 	struct s2mf301_charger_data *charger = data;
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 	enum power_supply_property psp_t;
 	struct power_supply *psy;
 	u8 val;
@@ -1457,7 +1457,7 @@ static bool s2mf301_check_slow_charging(struct s2mf301_charger_data *charger, in
 	/* under 400mA considered as slow charging concept for VZW */
 	if (input_current <= charger->pdata->slow_charging_current &&
 		!is_nocharge_type(charger->cable_type)) {
-		union power_supply_propval value;
+		union power_supply_propval value = {0, };
 
 		charger->slow_charging = true;
 		pr_info("%s: slow charging on : input current(%dmA), cable type(%d)\n",
@@ -1549,7 +1549,7 @@ static void s2mf301_ivr_irq_work(struct work_struct *work)
 	}
 
 	if (charger->ivr_on) {
-		union power_supply_propval value;
+		union power_supply_propval value = {0, };
 
 		if (is_not_wireless_type(charger->cable_type))
 			s2mf301_check_slow_charging(charger, charger->input_current);

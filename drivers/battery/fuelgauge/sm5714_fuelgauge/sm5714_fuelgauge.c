@@ -1277,7 +1277,7 @@ unsigned int sm5714_get_soc(struct sm5714_fuelgauge_data *fuelgauge)
 static void sm5714_update_all_value(struct sm5714_fuelgauge_data *fuelgauge)
 {
 
-	union power_supply_propval value;
+	union power_supply_propval value = {0, };
 
 	fuelgauge->is_charging = (fuelgauge->info.flag_charge_health |
 		fuelgauge->ta_exist) && (fuelgauge->info.batt_current >= 30);
@@ -1563,7 +1563,7 @@ void sm5714_fg_fuelalert_set(struct sm5714_fuelgauge_data *fuelgauge,
 					fuelgauge->vempty_mode == VEMPTY_MODE_SW_VALERT) {
 			fuelgauge->vempty_mode = VEMPTY_MODE_SW_VALERT;
 		} else {
-			union power_supply_propval value;
+			union power_supply_propval value = {0, };
 
 			value.intval = fuelgauge->vempty_mode;
 			psy_do_property("battery", set,
@@ -1893,7 +1893,7 @@ static int sm5714_fg_get_property(struct power_supply *psy,
 
 /*
  *	static int abnormal_current_cnt = 0;
- *	union power_supply_propval value;
+ *	union power_supply_propval value = {0, };
  */
 
 	if (atomic_read(&fuelgauge->shutdown_cnt) > 0) {

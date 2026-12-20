@@ -156,7 +156,7 @@ static void change_battery_pdata(
 	while (is_valid && temp_node) {
 		struct battery_property *batt_prop = NULL;
 		struct power_supply *psy = NULL;
-		union power_supply_propval value;
+		union power_supply_propval value = {0, };
 
 		batt_prop = temp_node->start_prop;
 		while (batt_prop) {
