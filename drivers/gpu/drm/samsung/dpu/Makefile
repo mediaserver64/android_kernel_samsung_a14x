@@ -4,24 +4,8 @@
 # Direct Rendering Infrastructure (DRI) in XFree86 4.1.0 and higher.
 #
 
-ifdef CONFIG_SOC_S5E9935
-cal-dir := cal_qd
-endif
-
-ifdef CONFIG_SOC_S5E9925
-cal-dir := cal_pm
-endif
-
-ifdef CONFIG_SOC_S5E8825
-cal-dir := cal_py
-endif
-
 ifdef CONFIG_SOC_S5E8535
 cal-dir := cal_rc
-endif
-
-ifdef CONFIG_SOC_S5E8835
-cal-dir := cal_qt
 endif
 
 ifdef CONFIG_DRM_MCD_HDR

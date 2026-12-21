@@ -6,10 +6,6 @@ obj-$(CONFIG_EXYNOS_CHIPID)	+= exynos-chipid.o exynos-asv.o
 obj-$(CONFIG_EXYNOS_PMU)	+= exynos-pmu.o
 obj-$(CONFIG_EXYNOS_PMU_IF)	+= exynos-pmu-if.o
 
-ifdef CONFIG_SOC_S5E9925
-obj-$(CONFIG_EXYNOS_FLEXPMU_DBG)            += exynos-flexpmu-dbg.o
-endif
-
 obj-$(CONFIG_EXYNOS_PMU_ARM_DRIVERS)	+= exynos3250-pmu.o exynos4-pmu.o \
 					exynos5250-pmu.o exynos5420-pmu.o
 obj-$(CONFIG_EXYNOS_PM_DOMAINS) += pm_domains.o
@@ -58,8 +54,6 @@ obj-$(CONFIG_EXYNOS_ICM)	+= exynos-icm.o
 obj-$(CONFIG_EXYNOS_BCM_DBG)    += exynos-bcm.o
 obj-$(CONFIG_EXYNOS_BCM_DBG_DUMP)       += exynos-bcm_dbg-dump.o
 exynos-bcm-y			+= exynos-bcm_dbg.o exynos-bcm_dbg-dt.o
-exynos-bcm-$(CONFIG_SOC_S5E9935) += exynos-bcm_dbg-9925.o
-exynos-bcm-$(CONFIG_SOC_S5E8835) += exynos-bcm_dbg-8835.o
 exynos-bcm-$(CONFIG_SOC_S5E8535) += exynos-bcm_dbg-8535.o
 
 # DVFS MANAGER

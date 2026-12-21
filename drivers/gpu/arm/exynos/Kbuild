@@ -82,9 +82,7 @@ else
 	mali_kbase-y += $(FRONTEND_DIR)/dummy/gpex_dvfs_dummy.o
 endif
 
-ifeq ($(CONFIG_SOC_S5E8825), y)
-	TSG_VERSION := _v3
-else ifeq ($(CONFIG_SOC_S5E8535), y)
+ifeq ($(CONFIG_SOC_S5E8535), y)
 	TSG_VERSION := _v3
 endif
 
@@ -130,59 +128,24 @@ endif
 ifeq ($(CONFIG_MALI_EXYNOS_QOS), y)
 	mali_kbase-y += $(FRONTEND_DIR)/gpex_qos.o
 	mali_kbase-y += $(BACKEND_DIR)/gpexbe_qos.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9810) += $(BACKEND_DIR)/gpexbe_qos_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9610) += $(BACKEND_DIR)/gpexbe_qos_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9820) += $(BACKEND_DIR)/gpexbe_qos_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(BACKEND_DIR)/gpexbe_qos_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9630) += $(BACKEND_DIR)/gpexbe_qos_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS3830) += $(BACKEND_DIR)/gpexbe_qos_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS2100) += $(BACKEND_DIR)/gpexbe_qos_v3.o
-	mali_kbase-$(CONFIG_SOC_S5E8825) += $(BACKEND_DIR)/gpexbe_qos_v3_8825.o
 	mali_kbase-$(CONFIG_SOC_S5E8535) += $(BACKEND_DIR)/gpexbe_qos_v3_8535.o
-	mali_kbase-$(CONFIG_SOC_S5E8835) += $(BACKEND_DIR)/gpexbe_qos_v3_8835.o
 else
 	mali_kbase-y += $(FRONTEND_DIR)/dummy/gpex_qos_dummy.o
 	mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_qos_dummy.o
 endif
 
 ifeq ($(CONFIG_MALI_EXYNOS_BTS_MO), y)
-	mali_kbase-$(CONFIG_SOC_EXYNOS9810) += $(BACKEND_DIR)/gpexbe_bts_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9820) += $(BACKEND_DIR)/gpexbe_bts_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9610) += $(BACKEND_DIR)/gpexbe_bts_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(BACKEND_DIR)/gpexbe_bts_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9630) += $(BACKEND_DIR)/gpexbe_bts_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS3830) += $(BACKEND_DIR)/gpexbe_bts_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS2100) += $(BACKEND_DIR)/gpexbe_bts_v2.o
-	mali_kbase-$(CONFIG_SOC_S5E8825) += $(BACKEND_DIR)/gpexbe_bts_v2.o
 	mali_kbase-$(CONFIG_SOC_S5E8535) += $(BACKEND_DIR)/gpexbe_bts_v2.o
-	mali_kbase-$(CONFIG_SOC_S5E8835) += $(BACKEND_DIR)/gpexbe_bts_v2.o
 else
 	mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_bts_dummy.o
 endif
 
 ifeq ($(CONFIG_MALI_EXYNOS_DEBUG), y)
-	mali_kbase-$(CONFIG_SOC_EXYNOS9810) += $(BACKEND_DIR)/gpexbe_debug_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9820) += $(BACKEND_DIR)/gpexbe_debug_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(BACKEND_DIR)/gpexbe_debug_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9610) += $(BACKEND_DIR)/gpexbe_debug_v2_9611.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9630) += $(BACKEND_DIR)/gpexbe_debug_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS3830) += $(BACKEND_DIR)/gpexbe_debug_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS2100) += $(BACKEND_DIR)/gpexbe_debug_v3.o
-	mali_kbase-$(CONFIG_SOC_S5E8825) += $(BACKEND_DIR)/gpexbe_debug_v3.o
 	mali_kbase-$(CONFIG_SOC_S5E8535) += $(BACKEND_DIR)/gpexbe_debug_v3.o
-	mali_kbase-$(CONFIG_SOC_S5E8835) += $(BACKEND_DIR)/gpexbe_debug_v3.o
 else
 	mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_debug_dummy.o
 endif
 
-mali_kbase-$(CONFIG_SOC_EXYNOS9810) += $(BACKEND_DIR)/gpexbe_dmabuf_v1.o
-mali_kbase-$(CONFIG_SOC_EXYNOS9820) += $(BACKEND_DIR)/gpexbe_dmabuf_v2.o
-mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(BACKEND_DIR)/gpexbe_dmabuf_v2.o
-mali_kbase-$(CONFIG_SOC_EXYNOS9610) += $(BACKEND_DIR)/gpexbe_dmabuf_v2.o
-mali_kbase-$(CONFIG_SOC_EXYNOS9630) += $(BACKEND_DIR)/gpexbe_dmabuf_v2.o
-mali_kbase-$(CONFIG_SOC_EXYNOS3830) += $(BACKEND_DIR)/gpexbe_dmabuf_v2.o
-mali_kbase-$(CONFIG_SOC_EXYNOS2100) += $(BACKEND_DIR)/dummy/gpexbe_dmabuf_dummy.o
-mali_kbase-$(CONFIG_SOC_S5E8825) += $(BACKEND_DIR)/dummy/gpexbe_dmabuf_dummy.o
 mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_dmabuf_dummy.o
 
 ifeq ($(CONFIG_MALI_EXYNOS_LLC), y)
@@ -208,16 +171,7 @@ mali_kbase-y += $(BACKEND_DIR)/gpexbe_notifier.o
 ifeq (y,$(findstring y,$(CONFIG_KUNIT)$(CONFIG_SEC_KUNIT)))
 	mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_notifier_dummy.o
 else
-	mali_kbase-$(CONFIG_SOC_EXYNOS9810) += $(BACKEND_DIR)/gpexbe_notifier_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9610) += $(BACKEND_DIR)/gpexbe_notifier_v1.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9820) += $(BACKEND_DIR)/gpexbe_notifier_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(BACKEND_DIR)/gpexbe_notifier_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS9630) += $(BACKEND_DIR)/gpexbe_notifier_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS3830) += $(BACKEND_DIR)/gpexbe_notifier_v2.o
-	mali_kbase-$(CONFIG_SOC_EXYNOS2100) += $(BACKEND_DIR)/gpexbe_notifier_v3.o
-	mali_kbase-$(CONFIG_SOC_S5E8825) += $(BACKEND_DIR)/gpexbe_notifier_v3.o
 	mali_kbase-$(CONFIG_SOC_S5E8535) += $(BACKEND_DIR)/gpexbe_notifier_v3.o
-	mali_kbase-$(CONFIG_SOC_S5E8835) += $(BACKEND_DIR)/gpexbe_notifier_v3.o
 endif
 
 ifeq ($(CONFIG_MALI_EXYNOS_PM), y)
@@ -246,11 +200,7 @@ else
 	mali_kbase-y += $(TESTS_DIR)/runtime_test_runner_dummy.o
 endif
 
-ifeq ($(CONFIG_MALI_EXYNOS_WAKEUP_CLOCK_WA), y)
-	mali_kbase-$(CONFIG_SOC_EXYNOS9830) += $(WA_DIR)/gpexwa_wakeup_clock_9830.o
-else
-	mali_kbase-y += $(WA_DIR)/dummy/gpexwa_wakeup_clock_dummy.o
-endif
+mali_kbase-y += $(WA_DIR)/dummy/gpexwa_wakeup_clock_dummy.o
 
 ifeq ($(CONFIG_MALI_EXYNOS_CL_BOOST), y)
 	mali_kbase-y += $(FRONTEND_DIR)/gpex_clboost.o

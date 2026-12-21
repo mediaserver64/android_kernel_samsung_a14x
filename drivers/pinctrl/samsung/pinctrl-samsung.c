@@ -1578,14 +1578,8 @@ static const struct of_device_id samsung_pinctrl_dt_match[] = {
 		.data = &exynos7_of_data },
 	{ .compatible = "samsung,exynos850-pinctrl",
 		.data = &exynos850_of_data },
-	{ .compatible = "samsung,s5e9925-pinctrl",
-		.data = &s5e9925_of_data },
-	{ .compatible = "samsung,s5e9935-pinctrl",
-		.data = &s5e9935_of_data },
 	{ .compatible = "samsung,s5e8535-pinctrl",
 		.data = &s5e8535_of_data },
-	{ .compatible = "samsung,s5e8835-pinctrl",
-		.data = &s5e8835_of_data },
 #endif
 #ifdef CONFIG_PINCTRL_S3C64XX
 	{ .compatible = "samsung,s3c64xx-pinctrl",

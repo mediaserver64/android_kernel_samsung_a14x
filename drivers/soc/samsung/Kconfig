@@ -5,29 +5,11 @@
 menuconfig SOC_SAMSUNG
 	bool "Samsung SoC driver support" if COMPILE_TEST
 
-config SOC_S5E9925
-	bool "Samsung S5E9925"
-	select ARCH_EXYNOS
-	help
-	Support Samsung SOC S5E9925.
-
-config SOC_S5E9935
-	bool "Samsung S5E9935"
-	select ARCH_EXYNOS
-	help
-	Support Samsung SOC S5E9935.
-
 config SOC_S5E8535
 	bool "Samsung S5E8535"
 	select ARCH_EXYNOS
 	help
 	Support Samsung SOC S5E8535.
-
-config SOC_S5E8835
-	bool "Samsung S5E8835"
-	select ARCH_EXYNOS
-	help
-	  Support Samsung SOC S5E8835.
 
 if SOC_SAMSUNG
 
