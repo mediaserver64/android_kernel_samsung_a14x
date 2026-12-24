@@ -1,195 +1,113 @@
-#!/bin/bash
-
-set -e
-
-# Configs
-export KERNEL_NAME="android13-3-31192385"
-export DEFCONFIG=s5e8535-a14xxx_defconfig
-export DEVICE=a14x
-export ARCH=arm64
+#!/usr/bin/env bash
+#
+# Build script for the Galaxy A14 5G (a14x, s5e8535) kernel
+#
+# Usage: ./build.sh a14x
+#
+# Environment:
+#   KERNEL_DIR  Kernel source tree (default: ./kernel)
+#   LLVM_DIR    Path to the clang toolchain root (default: ./llvm-aosp)
+#   OUT_DIR     Kernel output directory (default: ./out)
+#   DIST_DIR    Where the final images are copied (default: ./dist)
+#
+ 
+set -euo pipefail
+ 
+case "${1:-}" in
+    a14x)
+        DEVICE="$1"
+        ;;
+    *)
+        echo "Usage: $0 a14x" >&2
+        exit 1
+        ;;
+esac
+ 
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+KERNEL_DIR="$(cd "${KERNEL_DIR:-$ROOT_DIR/kernel}" && pwd)"
+LLVM_DIR="${LLVM_DIR:-$ROOT_DIR/llvm-aosp}"
+OUT_DIR="${OUT_DIR:-$ROOT_DIR/out}"
+DIST_DIR="${DIST_DIR:-$ROOT_DIR/dist}"
+ 
+DEFCONFIG="s5e8535-a14xxx_defconfig"
 export TARGET_SOC=s5e8535
-export PLATFORM_VERSION="14"
-export ANDROID_MAJOR_VERSION=t
-export OS_VERSION="13.0.0"
-export SPL="$(date +%Y-%m)"
-export BOOT_HEADER="4"
-
-CLANG_URL=$(curl -Ls https://raw.githubusercontent.com/ZyCromerZ/Clang/main/Clang-main-link.txt)
-export LLVM=1
-export LLVM_IAS=1
-export CC=clang
-export CLANG_TRIPLE=llvm-
-export CROSS_COMPILE=aarch64-linux-gnu-
-export DEPMOD=depmod
-
-export TZ="Asia/Jakarta"
-export KBUILD_BUILD_HOST=builder
-export KBUILD_BUILD_USER=bot
-
-OUTDIR="$(pwd)/out"
-MODULES_OUTDIR="$(pwd)/modules_out"
-TMPDIR="$(pwd)/kernel_build/tmp"
-
-PREBUILT_PLATFORM="$(pwd)/kernel_build/vboot_platform/${DEVICE}/vendor_ramdisk_platform.lz4"
-IN_DLKM="$(pwd)/kernel_build/vboot_dlkm/${DEVICE}"
-IN_DTB="$OUTDIR/arch/arm64/boot/dts/exynos/${TARGET_SOC}.dtb"
-
-DLKM_RAMDISK_DIR="$TMPDIR/ramdisk_dlkm"
-MODULES_DIR="$DLKM_RAMDISK_DIR/lib/modules"
-
-MKBOOTIMG="$(pwd)/kernel_build/tools/mkbootimg.py"
-MKDTBOIMG="$(pwd)/kernel_build/tools/mkdtboimg.py"
-
-OUT_KERNELZIP="$(pwd)/kernel_build/Kernel_${DEVICE}.zip"
-OUT_KERNELTAR="$(pwd)/kernel_build/Kernel_${DEVICE}.tar"
-OUT_KERNEL="$OUTDIR/arch/arm64/boot/Image"
-OUT_BOOTIMG="$(pwd)/kernel_build/boot.img"
-OUT_VENDORBOOTIMG="$(pwd)/kernel_build/vendor_boot.img"
-OUT_DTBIMAGE="$TMPDIR/dtb.img"
-
-# Kernel-side
-
-kfinish() {
-    rm -rf "$TMPDIR"
-    rm -rf "$OUTDIR"
-    rm -rf "$MODULES_OUTDIR"
-} 
-
-#kfinish
-
-DIR="$(readlink -f .)"
-PARENT_DIR="$(readlink -f ${DIR}/..)"
-
-export CC="$PARENT_DIR/toolchain/clang/bin/clang"
-export PATH="$PARENT_DIR/toolchain/build-tools/path/linux-x86:$PARENT_DIR/toolchain/kernel-build-tools/linux-x86/bin:$PARENT_DIR/toolchain/clang/bin:$PATH"
-
-if [ ! -d "$PARENT_DIR/toolchain/clang" ]; then
-    wget "$CLANG_URL" -O clang.tar.gz &> /dev/null
-    mkdir -p "$PARENT_DIR/toolchain/clang"
-    tar -xvzf clang.tar.gz -C $PARENT_DIR/toolchain/clang &> /dev/null
-    rm -rf clang.tar.gz
-fi
-
-if [ ! -d "$PARENT_DIR/toolchain/build-tools" ]; then
-    wget https://github.com/aosp-mirror-neo/platform_prebuilts_build-tools/archive/refs/heads/main.tar.gz  &> /dev/null
-    mkdir -p "$PARENT_DIR/toolchain/build-tools"
-    tar -xvzf main.tar.gz -C $PARENT_DIR/toolchain/build-tools --strip-components=1  &> /dev/null
-    rm -rf main.tar.gz
-fi
-
-if [ ! -d "$PARENT_DIR/toolchain/kernel-build-tools" ]; then
-    wget https://github.com/aosp-mirror-neo/kernel_prebuilts_build-tools/archive/refs/heads/main-kernel-build-2023.tar.gz  &> /dev/null
-    mkdir -p "$PARENT_DIR/toolchain/kernel-build-tools"
-    tar -xvzf main-kernel-build-2023.tar.gz -C $PARENT_DIR/toolchain/kernel-build-tools --strip-components=1  &> /dev/null
-    rm -rf main-kernel-build-2023.tar.gz
-fi
-
-echo "-${KERNEL_NAME}" > localversion
-make -j$(nproc --all) -C $(pwd) O=out ${DEFCONFIG}
-#./scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/${DEVICE}.config
-make -j$(nproc --all) -C $(pwd) O=out olddefconfig
-make -j$(nproc --all) -C $(pwd) O=out dtbs
-make -j$(nproc --all) -C $(pwd) O=out
-make -j$(nproc --all) -C $(pwd) O=out INSTALL_MOD_STRIP="--strip-debug --keep-section=.ARM.attributes" INSTALL_MOD_PATH="$MODULES_OUTDIR" modules_install
-
-rm -rf "$TMPDIR"
-rm -f "$OUT_BOOTIMG"
-rm -f "$OUT_VENDORBOOTIMG"
-mkdir "$TMPDIR"
-mkdir -p "$MODULES_DIR/0.0"
-
-if ! find "$MODULES_OUTDIR/lib/modules" -mindepth 1 -type d | read; then
-    echo "Unknown error!"
+ 
+log() {
+    echo
+    echo "-----------------------------------------------"
+    echo "$1"
+    echo "-----------------------------------------------"
+}
+ 
+if [ ! -f "$KERNEL_DIR/Makefile" ]; then
+    echo "Kernel source not found in $KERNEL_DIR" >&2
     exit 1
 fi
-
-missing_modules=""
-
-for module in $(cat "$IN_DLKM/modules.load"); do
-    i=$(find "$MODULES_OUTDIR/lib/modules" -name $module);
-    if [ -f "$i" ]; then
-        cp -f "$i" "$MODULES_DIR/0.0/$module"
-    else
-	missing_modules="$missing_modules $module"
-    fi
-done
-
-if [ "$missing_modules" != "" ]; then
-        echo "ERROR: the following modules were not found: $missing_modules"
-	exit 1
+ 
+if [ ! -x "$LLVM_DIR/bin/clang" ]; then
+    echo "clang not found in $LLVM_DIR/bin" >&2
+    exit 1
 fi
-
-depmod 0.0 -b "$DLKM_RAMDISK_DIR"
-sed -i 's/\([^ ]\+\)/\/lib\/modules\/\1/g' "$MODULES_DIR/0.0/modules.dep"
-cd "$MODULES_DIR/0.0"
-for i in $(find . -name "modules.*" -type f); do
-    if [ $(basename "$i") != "modules.dep" ] && [ $(basename "$i") != "modules.softdep" ] && [ $(basename "$i") != "modules.alias" ]; then
-        rm -f "$i"
-    fi
-done
-cd "$DIR"
-
-cp -f "$IN_DLKM/modules.load" "$MODULES_DIR/0.0/modules.load"
-mv "$MODULES_DIR/0.0"/* "$MODULES_DIR/"
-rm -rf "$MODULES_DIR/0.0"
-
-echo "Building dtb image..."
-python3 "$MKDTBOIMG" create "$OUT_DTBIMAGE" --custom0=0x00000000 --custom1=0x000000ff --version=0 --page_size=2048 "$IN_DTB" || exit 1
-
-echo "Building boot image..."
-
-chmod +x $MKBOOTIMG
-
-$MKBOOTIMG --header_version "$BOOT_HEADER" \
-    --kernel "$OUT_KERNEL" \
-    --output "$OUT_BOOTIMG" \
-    --pagesize 4096 \
-    --os_version "$OS_VERSION" \
-    --os_patch_level "$SPL" || exit 1
-
-echo "Done!"
-echo "Building vendor_boot image..."
-
-mkbootfs $DLKM_RAMDISK_DIR | lz4 -9cl > "$(pwd)/ramdisk_dlkm.lz4"
-
-echo "buildtime_bootconfig=enable " > bootconfig
-$MKBOOTIMG --header_version "$BOOT_HEADER" \
-    --vendor_boot "$OUT_VENDORBOOTIMG" \
-    --vendor_bootconfig "$(pwd)/bootconfig" \
-    --vendor_cmdline "bootconfig loop.max_part=7" \
-    --dtb "$OUT_DTBIMAGE" \
-    --vendor_ramdisk "$PREBUILT_PLATFORM" \
-    --ramdisk_type dlkm \
-    --ramdisk_name dlkm \
-    --vendor_ramdisk_fragment "$(pwd)/ramdisk_dlkm.lz4" \
-    --pagesize 4096 \
-    --os_version "$OS_VERSION" \
-    --os_patch_level "$SPL" || exit 1
-
-cd "$DIR"
-
-echo "Done!"
-
-#echo "Building zip..."
-#rm -f "$OUT_KERNELZIP"
-#git clone -b "$DEVICE" https://github.com/zainarbani/AnyKernel3 AnyKernel3 --depth=1 &> /dev/null
-#cd AnyKernel3
-#cp "$OUT_KERNEL" Image
-#cp "$OUT_VENDORBOOTIMG" vendor_boot.img
-#zip -r9 -q "$OUT_KERNELZIP" -- *
-#cd "$DIR"
-#echo "Done! Output: $OUT_KERNELZIP"
-
-echo "Building tar..."
-cd "$(pwd)/kernel_build"
-rm -f "$OUT_KERNELTAR"
-lz4 -c -12 -B6 --content-size "$OUT_BOOTIMG" > boot.img.lz4
-lz4 -c -12 -B6 --content-size "$OUT_VENDORBOOTIMG" > vendor_boot.img.lz4
-tar -cf "$OUT_KERNELTAR" boot.img.lz4 vendor_boot.img.lz4
-cd "$DIR"
-rm -f boot.img.lz4 vendor_boot.img.lz4
-echo "Done! Output: $OUT_KERNELTAR"
-
-echo "Cleaning..."
-rm -f "${OUT_VENDORBOOTIMG}" "${OUT_BOOTIMG}"
-#kfinish
+ 
+export PATH="$LLVM_DIR/bin:$PATH"
+export TZ="Asia/Seoul"
+export KBUILD_BUILD_TIMESTAMP="${KBUILD_BUILD_TIMESTAMP:-$(LC_ALL=C TZ=Asia/Seoul date)}"
+ 
+MAKE_ARGS=(
+    -C "$KERNEL_DIR"
+    O="$OUT_DIR"
+    ARCH=arm64
+    LLVM=1
+    LLVM_IAS=1
+)
+ 
+build_kernel() {
+    log "Building kernel for $DEVICE ($DEFCONFIG)..."
+    clang --version | head -n 1
+ 
+    mkdir -p "$OUT_DIR"
+    make "${MAKE_ARGS[@]}" "$DEFCONFIG"
+ 
+    make "${MAKE_ARGS[@]}" -j"$(nproc)"
+ 
+    make "${MAKE_ARGS[@]}" \
+        INSTALL_MOD_PATH="$OUT_DIR/modules_install" \
+        INSTALL_MOD_STRIP=1 \
+        modules_install
+}
+ 
+collect_dist() {
+    log "Collecting build output..."
+ 
+    local BOOT_DIR="$OUT_DIR/arch/arm64/boot"
+    local DTB_DIR="$BOOT_DIR/dts/exynos"
+    local MOD_DIR="$DIST_DIR/modules-$DEVICE"
+ 
+    rm -rf "$DIST_DIR"
+    mkdir -p "$DIST_DIR" "$MOD_DIR"
+ 
+    cp "$BOOT_DIR/Image" "$DIST_DIR/Image-$DEVICE"
+    cp "$DTB_DIR/s5e8535.dtb" "$DIST_DIR/dtb-$DEVICE"
+ 
+    find "$OUT_DIR/modules_install/lib/modules" -name "*.ko" -exec cp {} "$MOD_DIR/" \;
+    cp "$OUT_DIR/modules_install/lib/modules/$(cat "$OUT_DIR/include/config/kernel.release")/modules.alias" "$MOD_DIR/modules.alias"
+    cp "$OUT_DIR/modules_install/lib/modules/$(cat "$OUT_DIR/include/config/kernel.release")/modules.dep" "$MOD_DIR/modules.dep"
+    cp "$OUT_DIR/modules_install/lib/modules/$(cat "$OUT_DIR/include/config/kernel.release")/modules.softdep" "$MOD_DIR/modules.softdep"
+    cp "$OUT_DIR/modules_install/lib/modules/$(cat "$OUT_DIR/include/config/kernel.release")/modules.order" "$MOD_DIR/modules.load"
+    sed -i 's/\(kernel\/[^: ]*\/\)\([^: ]*\.ko\)/\/lib\/modules\/\2/g' "$MOD_DIR/modules.dep"
+    sed -i 's/.*\///g' "$MOD_DIR/modules.load"
+    tar -C "$MOD_DIR" -czf "$DIST_DIR/modules-$DEVICE.tar.gz" .
+    rm -rf "$MOD_DIR"
+ 
+    cp "$OUT_DIR/include/config/kernel.release" "$DIST_DIR/kernel.release-$DEVICE"
+    cp "$OUT_DIR/.config" "$DIST_DIR/config-$DEVICE"
+ 
+    (cd "$DIST_DIR" && sha256sum Image-* dtb-* modules-*.tar.gz > "sha256sums-$DEVICE.txt")
+}
+ 
+build_kernel
+collect_dist
+ 
+log "Build completed successfully!"
+ls -lh "$DIST_DIR"
+ 

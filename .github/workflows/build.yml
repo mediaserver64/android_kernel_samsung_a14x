@@ -1,115 +1,144 @@
-name: Kernel Build
-
+name: Build kernel
+ 
 on:
   workflow_dispatch:
     inputs:
-      REPO_URL:
-        description: 'Repository URL (kernel & build script)'
-        required: true
-        default: 'https://github.com/mediaserver64/android_kernel_samsung_a14x'
-      KERNEL_BRANCH:
-        description: 'Kernel branch'
+      kernel_ref:
+        description: 'Kernel branch/tag/commit'
+        type: string
         required: true
         default: 'main'
-      BUILD_SCRIPT_BRANCH:
-        description: 'Build script branch'
+      release:
+        description: 'Upload release'
+        type: boolean
         required: true
-        default: 'build-script'
-
-
+        default: false
+      changelog:
+        description: 'Changelog'
+        type: string
+        required: false
+ 
+env:
+  CLANG_COMMIT: f1968cd2a867012b7c64ed58bd8c5d7a2372ecc3
+  CLANG_VERSION: clang-r639965
+  TZ: Asia/Jakarta
+ 
 jobs:
-  build:
-    if: github.event.repository.owner.id == github.event.sender.id
-    runs-on: ubuntu-24.04
-    strategy:
-      matrix:
-        build: [a14x]
-    permissions:
-      contents: write
-
+  prepare:
+    runs-on: ubuntu-latest
     outputs:
-      CLANG_VER: ${{ steps.build_kernel.outputs.CLANG_VER }}
-      KERNEL_VER: ${{ steps.build_kernel.outputs.KERNEL_VER }}
-
+      release_ts: ${{ steps.ts.outputs.release_ts }}
+      kernel_sha: ${{ steps.sha.outputs.kernel_sha }}
+ 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Prepare Environment
-        run: |
-          mkdir -p ${{ github.workspace }}/builds/${{ matrix.build }}
-          sudo apt update
-          sudo apt install -y libelf-dev dwarves libxml2 libxml2-dev
-          git config --global user.name bot
-          git config --global user.email user@noreply.github.com
-
-      - name: Sync Kernel
-        working-directory: builds/${{ matrix.build }}
-        run: |
-          git clone --depth=1 -b "${{ inputs.KERNEL_BRANCH }}" "${{ inputs.REPO_URL }}" kernel
-          git clone --depth=1 -b "${{ inputs.BUILD_SCRIPT_BRANCH }}" "${{ inputs.REPO_URL }}" kernel/kernel_build
-
-
-      - name: Build Kernel
-        id: build_kernel
-        working-directory: builds/${{ matrix.build }}/kernel
-        run: |
-          chmod +x kernel_build/build.sh
-          ./kernel_build/build.sh
-          KERNEL_VER=$(make kernelversion)
-          CLANG_VER=$(../toolchain/clang/bin/clang --version | head -n 1 | perl -pe 's/\(http.*?\)//gs' | sed -e 's/  */ /g')
-          echo "KERNEL_VER=${KERNEL_VER}" >> $GITHUB_OUTPUT
-          echo "CLANG_VER=${CLANG_VER}" >> $GITHUB_OUTPUT
-
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+      - name: Generate build timestamp
+        id: ts
+        run: echo "release_ts=$(date +'%Y%m%d-%H%M%S')" >> "$GITHUB_OUTPUT"
+ 
+      - name: Checkout kernel
+        uses: actions/checkout@v7
         with:
-          name: kernel-builds-${{ matrix.build }}
-          path: |
-            ${{ github.workspace }}/builds/${{ matrix.build }}/kernel/kernel_build/*.tar
-            ${{ github.workspace }}/builds/${{ matrix.build }}/kernel/kernel_build/*.zip
-
+          ref: ${{ inputs.kernel_ref }}
+          path: kernel
+          fetch-depth: 1
+          sparse-checkout: Makefile
+          sparse-checkout-cone-mode: false
+ 
+      - name: Fetch kernel SHA commit
+        id: sha
+        run: echo "kernel_sha=$(git -C kernel rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+ 
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [a14x]
+ 
+    steps:
+      - name: Checkout build scripts
+        uses: actions/checkout@v7
+        with:
+          ref: build-script
+          fetch-depth: 1
+ 
+      - name: Checkout kernel
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.kernel_sha }}
+          path: kernel
+          fetch-depth: 1
+ 
+      - name: Cache prebuilt Google clang
+        id: cache-clang
+        uses: actions/cache@v6
+        with:
+          path: llvm-aosp
+          key: ${{ env.CLANG_VERSION }}-${{ env.CLANG_COMMIT }}
+ 
+      - name: Download prebuilt Google clang
+        if: steps.cache-clang.outputs.cache-hit != 'true'
+        run: |
+          wget -O llvm-aosp.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/${CLANG_COMMIT}/${CLANG_VERSION}.tar.gz"
+          mkdir llvm-aosp
+          tar -xzf llvm-aosp.tar.gz -C llvm-aosp
+          rm llvm-aosp.tar.gz
+ 
+      - name: Build kernel
+        run: |
+          chmod +x build.sh
+          KERNEL_DIR=kernel ./build.sh ${{ matrix.target }}
+ 
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+ 
   release:
-    needs: build
-    runs-on: ubuntu-24.04
+    if: inputs.release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-
+ 
     steps:
-      - name: Gather Artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          path: artifacts/
-
-      - name: Generate Release
-        run: |
-          export TZ="Asia/Jakarta"
-          BUILD_DATE=$(date "+%Y%m%d%H%M")
-          echo "BUILD_DATE=${BUILD_DATE}" >> $GITHUB_ENV
-          echo "BUILD_REL=${{ github.event.inputs.BUILD_SCRIPT_BRANCH }}_${BUILD_DATE}" >> $GITHUB_ENV
-          {
-            echo "**Build Info**"
-            echo ""
-            echo "**Device:** ${{ github.event.inputs.BUILD_SCRIPT_BRANCH }}"
-            echo "**Kernel Source:** ${{ github.event.inputs.REPO_URL }}"
-            echo "**Kernel Version:** ${{ needs.build.outputs.KERNEL_VER }}"
-            echo "**Clang Version:** ${{ needs.build.outputs.CLANG_VER }}"
-            echo ""
-            echo "---"
-          } > release.md
-      
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
-        with:
-          files: artifacts/**
-          name: ${{ env.BUILD_REL }}
-          tag_name: ${{ env.BUILD_REL }}
-          body_path: release.md
+          pattern: kernel-*
+          path: artifacts
+          merge-multiple: true
+ 
+      - name: Verify artifacts
+        run: find artifacts -type f | sort
+ 
+      - name: Generate release notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Delete Artifacts
-        uses: geekyeggo/delete-artifact@v5
+          CHANGELOG: ${{ inputs.changelog }}
+          KERNEL_SHA: ${{ needs.prepare.outputs.kernel_sha }}
+        run: |
+          {
+            echo "**Kernel version:** $(cat artifacts/kernel.release-a14x)"
+            echo "**Kernel source:** [${KERNEL_SHA}](https://github.com/${{ github.repository }}/tree/${KERNEL_SHA})"
+            echo "**Toolchain:** ${CLANG_VERSION}"
+            if [ "$CHANGELOG" ]; then
+              echo "**Changelog:**"
+              printf "%b\n" "$CHANGELOG"
+            fi
+          } > version.txt
+ 
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v3
         with:
-          name: kernel-builds-*
-          failOnError: false
+          body_path: version.txt
+          tag_name: "${{ needs.prepare.outputs.release_ts }}"
+          target_commitish: ${{ needs.prepare.outputs.kernel_sha }}
+          name: "a14x-${{ needs.prepare.outputs.release_ts }}"
+          files: |
+            artifacts/Image-*
+            artifacts/dtb-*
+            artifacts/modules-*.tar.gz
+            artifacts/sha256sums-*.txt
+ 
