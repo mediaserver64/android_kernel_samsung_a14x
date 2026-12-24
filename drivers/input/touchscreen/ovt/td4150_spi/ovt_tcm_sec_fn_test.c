@@ -315,7 +315,7 @@ int test_abs_cap(struct sec_cmd_data *sec, struct sec_factory_test_mode *mode)
 	return retval;
 
 exit:
-	snprintf(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf), "NG");
+	snprintf(tcm_hcd->print_buf, sizeof("NG"), "NG");
 	sec_cmd_set_cmd_result(sec, tcm_hcd->print_buf, strnlen(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf)));
 
 	if (sec->cmd_all_factory_state == SEC_CMD_STATUS_RUNNING) {
@@ -356,7 +356,7 @@ int test_noise(struct sec_cmd_data *sec, struct sec_factory_test_mode *mode)
 	return retval;
 
 exit:
-	snprintf(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf), "NG");
+	snprintf(tcm_hcd->print_buf, sizeof("NG"), "NG");
 	sec_cmd_set_cmd_result(sec, tcm_hcd->print_buf, strnlen(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf)));
 
 	if (sec->cmd_all_factory_state == SEC_CMD_STATUS_RUNNING) {
@@ -391,7 +391,7 @@ int test_open_short(struct sec_cmd_data *sec, struct sec_factory_test_mode *mode
 	return retval;
 
 exit:
-	snprintf(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf), "NG");
+	snprintf(tcm_hcd->print_buf, sizeof("NG"), "NG");
 	sec_cmd_set_cmd_result(sec, tcm_hcd->print_buf, strnlen(tcm_hcd->print_buf, sizeof(tcm_hcd->print_buf)));
 
 	if (sec->cmd_all_factory_state == SEC_CMD_STATUS_RUNNING)
