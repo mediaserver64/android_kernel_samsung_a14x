@@ -28,7 +28,7 @@ KERNEL_DIR="$(cd "${KERNEL_DIR:-$ROOT_DIR/kernel}" && pwd)"
 LLVM_DIR="${LLVM_DIR:-$ROOT_DIR/llvm-aosp}"
 OUT_DIR="${OUT_DIR:-$ROOT_DIR/out}"
 DIST_DIR="${DIST_DIR:-$ROOT_DIR/dist}"
- 
+
 DEFCONFIG="s5e8535-a14xxx_defconfig"
 export TARGET_SOC=s5e8535
  
@@ -60,7 +60,7 @@ MAKE_ARGS=(
     LLVM=1
     LLVM_IAS=1
 )
- 
+
 build_kernel() {
     log "Building kernel for $DEVICE ($DEFCONFIG)..."
     clang --version | head -n 1
@@ -69,6 +69,7 @@ build_kernel() {
     make "${MAKE_ARGS[@]}" "$DEFCONFIG"
  
     make "${MAKE_ARGS[@]}" -j"$(nproc)"
+    make "${MAKE_ARGS[@]}" dtbo.img
  
     make "${MAKE_ARGS[@]}" \
         INSTALL_MOD_PATH="$OUT_DIR/modules_install" \
@@ -88,6 +89,7 @@ collect_dist() {
  
     cp "$BOOT_DIR/Image" "$DIST_DIR/Image-$DEVICE"
     cp "$DTB_DIR/s5e8535.dtb" "$DIST_DIR/dtb-$DEVICE"
+    cp "$BOOT_DIR/dtbo.img" "$DIST_DIR/dtbo-$DEVICE.img"
  
     find "$OUT_DIR/modules_install/lib/modules" -name "*.ko" -exec cp {} "$MOD_DIR/" \;
     cp "$OUT_DIR/modules_install/lib/modules/$(cat "$OUT_DIR/include/config/kernel.release")/modules.alias" "$MOD_DIR/modules.alias"
@@ -102,9 +104,9 @@ collect_dist() {
     cp "$OUT_DIR/include/config/kernel.release" "$DIST_DIR/kernel.release-$DEVICE"
     cp "$OUT_DIR/.config" "$DIST_DIR/config-$DEVICE"
  
-    (cd "$DIST_DIR" && sha256sum Image-* dtb-* modules-*.tar.gz > "sha256sums-$DEVICE.txt")
+    (cd "$DIST_DIR" && sha256sum Image-* dtb-* dtbo-*.img modules-*.tar.gz > "sha256sums-$DEVICE.txt")
 }
- 
+
 build_kernel
 collect_dist
  

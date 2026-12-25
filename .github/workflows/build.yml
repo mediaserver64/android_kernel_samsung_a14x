@@ -84,7 +84,12 @@ jobs:
           mkdir llvm-aosp
           tar -xzf llvm-aosp.tar.gz -C llvm-aosp
           rm llvm-aosp.tar.gz
- 
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libelf-dev dwarves
+
       - name: Build kernel
         run: |
           chmod +x build.sh
@@ -138,6 +143,7 @@ jobs:
           name: "a14x-${{ needs.prepare.outputs.release_ts }}"
           files: |
             artifacts/Image-*
+            artifacts/dtbo-*.img
             artifacts/dtb-*
             artifacts/modules-*.tar.gz
             artifacts/sha256sums-*.txt
